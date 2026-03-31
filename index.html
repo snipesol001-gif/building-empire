@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ThunderAxe — Empire Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #07070a;
+  --s1: rgba(12,12,18,0.92);
+  --s2: rgba(16,16,24,0.95);
+  --b1: rgba(255,255,255,0.06);
+  --b2: rgba(255,255,255,0.1);
+  --acc: #7c6df0;
+  --acc2: #a99ff8;
+  --acc-d: rgba(124,109,240,0.15);
+  --grn: #00d4aa;
+  --grn-d: rgba(0,212,170,0.12);
+  --amb: #f0b429;
+  --amb-d: rgba(240,180,41,0.12);
+  --red: #ff6b6b;
+  --red-d: rgba(255,107,107,0.12);
+  --cyn: #38bdf8;
+  --cyn-d: rgba(56,189,248,0.12);
+  --txt: #f0eeff;
+  --muted: rgba(240,238,255,0.35);
+  --muted2: rgba(240,238,255,0.18);
+  --display: 'Bebas Neue', sans-serif;
+  --body: 'Syne', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--body);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* BG IMAGE */
+
+
+/* CUSTOM BG using embedded base64 - using CSS filter trick */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 20% 50%, rgba(124,109,240,0.07) 0%, transparent 60%),
+              radial-gradient(ellipse 60% 80% at 80% 20%, rgba(0,212,170,0.05) 0%, transparent 55%),
+              radial-gradient(ellipse 50% 50% at 50% 100%, rgba(240,180,41,0.04) 0%, transparent 50%);
+  z-index: 0; pointer-events: none;
+}
+
+/* NOISE OVERLAY */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  z-index: 0; pointer-events: none; opacity: 0.5;
+}
+
+/* MILESTONE BANNER */
+#banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9000;
+  background: linear-gradient(135deg, rgba(10,8,28,0.98), rgba(14,12,32,0.98));
+  border-bottom: 1px solid var(--acc);
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 28px; height: 0; overflow: hidden;
+  transition: height 0.4s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 4px 60px rgba(124,109,240,0.3);
+  backdrop-filter: blur(20px);
+}
+#banner.show { height: 64px; }
+#banner-icon { font-size: 22px; flex-shrink: 0; }
+#banner-content { flex: 1; }
+#banner-content strong { display: block; font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
+#banner-content span { font-size: 11px; color: var(--acc2); font-family: var(--mono); }
+#banner-close {
+  background: none; border: 1px solid rgba(124,109,240,0.3);
+  color: var(--muted); font-family: var(--body); font-size: 11px;
+  padding: 5px 14px; border-radius: 6px; cursor: pointer;
+  transition: all 0.2s; flex-shrink: 0;
+}
+#banner-close:hover { border-color: var(--acc2); color: var(--acc2); }
+
+.wrap {
+  max-width: 740px; margin: 0 auto;
+  padding: 72px 20px 100px;
+  position: relative; z-index: 1;
+}
+
+/* HEADER */
+.header {
+  text-align: center;
+  margin-bottom: 52px;
+  animation: fadeUp 0.8s ease both;
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 10px; letter-spacing: 5px;
+  text-transform: uppercase; color: var(--acc2);
+  margin-bottom: 20px; font-weight: 300;
+}
+.main-title {
+  font-family: var(--display);
+  font-size: clamp(64px, 15vw, 108px);
+  line-height: 0.85; letter-spacing: 3px;
+  color: var(--txt);
+}
+.main-title span { color: var(--acc2); display: block; }
+.tagline {
+  margin-top: 16px;
+  font-size: 12px; color: var(--muted);
+  font-family: var(--mono); font-weight: 300;
+  letter-spacing: 1px;
+}
+
+/* OVERALL RING */
+.master-ring-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  margin-bottom: 48px;
+  animation: fadeUp 0.8s 0.1s ease both;
+}
+.ring-container { position: relative; }
+.ring-container svg { transform: rotate(-90deg); }
+.r-bg { fill: none; stroke: var(--b1); }
+.r-fill { fill: none; stroke-linecap: round; transition: stroke-dashoffset 1.4s cubic-bezier(0.4,0,0.2,1); }
+.r-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.r-pct {
+  font-family: var(--display);
+  line-height: 1; letter-spacing: 1px;
+}
+.r-label {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--muted); margin-top: 4px;
+}
+.master-ring-title {
+  margin-top: 14px;
+  font-family: var(--mono); font-size: 10px;
+  letter-spacing: 4px; text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* GOAL RINGS ROW */
+.goal-rings {
+  display: flex; gap: 0; justify-content: center;
+  flex-wrap: wrap; margin-bottom: 52px;
+  animation: fadeUp 0.8s 0.15s ease both;
+  background: var(--s1);
+  border: 1px solid var(--b1);
+  border-radius: 16px; padding: 24px 16px;
+}
+.g-ring {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 8px;
+  padding: 0 16px;
+  border-right: 1px solid var(--b1);
+}
+.g-ring:last-child { border-right: none; }
+.g-ring-label {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); text-align: center;
+  line-height: 1.5;
+}
+
+/* DIVIDER */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--b2), transparent);
+  margin: 48px 0;
+}
+
+/* SECTION */
+.section { animation: fadeUp 0.7s ease both; margin-bottom: 8px; }
+.sec-head {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--b1);
+}
+.sec-badge {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 3px; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 5px;
+  border: 1px solid;
+}
+.sec-badge.p { border-color: var(--acc); color: var(--acc2); background: var(--acc-d); }
+.sec-badge.a { border-color: var(--amb); color: var(--amb); background: var(--amb-d); }
+.sec-badge.g { border-color: var(--grn); color: var(--grn); background: var(--grn-d); }
+.sec-badge.y { border-color: var(--red); color: var(--red); background: var(--red-d); }
+.sec-badge.d { border-color: var(--cyn); color: var(--cyn); background: var(--cyn-d); }
+.sec-title {
+  font-family: var(--display);
+  font-size: 28px; letter-spacing: 2px;
+}
+.sec-pct {
+  margin-left: auto;
+  font-family: var(--mono); font-size: 12px;
+  color: var(--muted); font-weight: 300;
+}
+
+/* METRIC ROW */
+.metric { margin-bottom: 22px; }
+.metric-head {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 8px;
+}
+.metric-name { font-size: 13px; font-weight: 600; }
+.metric-val {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--muted);
+}
+.metric-val b { font-weight: 400; }
+.metric-val b.p { color: var(--acc2); }
+.metric-val b.a { color: var(--amb); }
+.metric-val b.g { color: var(--grn); }
+.metric-val b.y { color: var(--red); }
+.metric-val b.d { color: var(--cyn); }
+
+.track {
+  height: 4px; background: var(--b1);
+  border-radius: 99px; overflow: hidden;
+  margin-bottom: 10px;
+}
+.fill {
+  height: 100%; border-radius: 99px;
+  width: 0%; transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+.fill.p { background: linear-gradient(90deg, rgba(124,109,240,0.4), var(--acc2)); box-shadow: 0 0 10px rgba(124,109,240,0.4); }
+.fill.a { background: linear-gradient(90deg, rgba(240,180,41,0.4), var(--amb)); }
+.fill.g { background: linear-gradient(90deg, rgba(0,212,170,0.3), var(--grn)); box-shadow: 0 0 10px rgba(0,212,170,0.3); }
+.fill.y { background: linear-gradient(90deg, rgba(255,107,107,0.3), var(--red)); }
+.fill.d { background: linear-gradient(90deg, rgba(56,189,248,0.3), var(--cyn)); }
+
+.inp-row {
+  display: flex; gap: 8px;
+}
+.inp-row input, .inp-field {
+  flex: 1;
+  background: var(--s1);
+  border: 1px solid var(--b1);
+  color: var(--txt);
+  font-family: var(--mono); font-size: 12px;
+  padding: 10px 14px;
+  border-radius: 8px; outline: none;
+  transition: border-color 0.2s;
+}
+.inp-row input:focus, .inp-field:focus { border-color: rgba(124,109,240,0.4); }
+.inp-row input::placeholder, .inp-field::placeholder { color: var(--muted2); }
+.btn-upd {
+  background: var(--s2);
+  border: 1px solid var(--b2);
+  color: var(--muted); font-family: var(--body);
+  font-size: 11px; font-weight: 600;
+  padding: 10px 18px; border-radius: 8px;
+  cursor: pointer; transition: all 0.2s;
+  white-space: nowrap; letter-spacing: 0.5px;
+}
+.btn-upd:hover { border-color: var(--acc); color: var(--acc2); }
+
+/* STATS BOXES */
+.stats-row {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 10px; margin-bottom: 22px;
+}
+.stat-box {
+  background: var(--s1); border: 1px solid var(--b1);
+  border-radius: 12px; padding: 20px 14px; text-align: center;
+}
+.stat-n {
+  font-family: var(--display);
+  font-size: 34px; line-height: 1; letter-spacing: 1px;
+}
+.stat-n.p { color: var(--acc2); }
+.stat-n.a { color: var(--amb); }
+.stat-n.g { color: var(--grn); }
+.stat-l {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--muted); margin-top: 6px;
+}
+
+/* JOB LOG */
+.job-panel {
+  background: var(--s1); border: 1px solid var(--b1);
+  border-radius: 12px; padding: 22px; margin-top: 4px;
+}
+.job-panel-lbl {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 16px;
+}
+.job-key-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.key-hint {
+  flex: 1; background: var(--s2); border: 1px solid var(--b1);
+  border-radius: 8px; padding: 12px 14px;
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+}
+.key-hint strong { display: block; font-size: 18px; color: var(--txt); font-family: var(--display); letter-spacing: 1px; margin-bottom: 2px; }
+.job-inp-row { display: flex; gap: 8px; }
+.job-inp-row input {
+  flex: 1; background: var(--s2); border: 1px solid var(--b1);
+  color: var(--txt); font-family: var(--mono); font-size: 12px;
+  padding: 11px 14px; border-radius: 8px; outline: none;
+  transition: border-color 0.2s;
+}
+.job-inp-row input:focus { border-color: rgba(240,180,41,0.4); }
+.job-inp-row input::placeholder { color: var(--muted2); }
+.btn-log {
+  background: var(--acc);
+  color: #fff; border: none;
+  font-family: var(--display); font-size: 20px;
+  letter-spacing: 2px; padding: 11px 26px;
+  border-radius: 8px; cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+.btn-log:hover { opacity: 0.85; }
+.btn-log:active { transform: scale(0.97); }
+.job-helper {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted2); margin-top: 10px; text-align: center;
+}
+
+/* MILESTONES */
+.ms-wrap { margin-top: 28px; }
+.ms-title {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 12px;
+}
+.ms-list { display: flex; flex-direction: column; gap: 8px; }
+.ms-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 18px;
+  background: var(--s1); border: 1px solid var(--b1);
+  border-radius: 10px; transition: all 0.5s;
+}
+.ms-item.done {
+  border-color: rgba(124,109,240,0.35);
+  background: linear-gradient(90deg, rgba(124,109,240,0.06), transparent);
+}
+.ms-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: transparent; border: 2px solid var(--muted2);
+  flex-shrink: 0; transition: all 0.5s;
+}
+.ms-item.done .ms-dot {
+  background: var(--acc2); border-color: var(--acc2);
+  box-shadow: 0 0 10px rgba(124,109,240,0.6);
+}
+.ms-info { flex: 1; }
+.ms-name { font-size: 13px; font-weight: 600; transition: color 0.5s; }
+.ms-item.done .ms-name { color: var(--acc2); }
+.ms-desc { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+.ms-target {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted2); text-align: right; white-space: nowrap;
+}
+.ms-item.done .ms-target { color: rgba(124,109,240,0.5); }
+
+/* YOUTUBE SECTION */
+.yt-phases {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-bottom: 24px;
+}
+.phase-box {
+  background: var(--s1); border: 1px solid var(--b1);
+  border-radius: 12px; padding: 20px;
+}
+.phase-box.active { border-color: rgba(255,107,107,0.3); }
+.phase-label {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 8px;
+}
+.phase-num {
+  font-family: var(--display); font-size: 42px;
+  line-height: 1; letter-spacing: 1px;
+}
+.phase-num.red { color: var(--red); }
+.phase-num.grn { color: var(--grn); }
+.phase-sub {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted); margin-top: 4px;
+}
+.phase-bar { margin-top: 12px; }
+
+.yt-inp-area {
+  background: var(--s1); border: 1px solid var(--b1);
+  border-radius: 12px; padding: 20px;
+}
+.yt-inp-lbl {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 14px;
+}
+.yt-row { display: flex; gap: 8px; }
+.yt-row input {
+  flex: 1; background: var(--s2); border: 1px solid var(--b1);
+  color: var(--txt); font-family: var(--mono); font-size: 12px;
+  padding: 11px 14px; border-radius: 8px; outline: none;
+  transition: border-color 0.2s;
+}
+.yt-row input:focus { border-color: rgba(255,107,107,0.4); }
+.yt-row input::placeholder { color: var(--muted2); }
+.btn-yt {
+  background: var(--red); color: #fff; border: none;
+  font-family: var(--display); font-size: 18px; letter-spacing: 2px;
+  padding: 11px 22px; border-radius: 8px;
+  cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+}
+.btn-yt:hover { opacity: 0.85; }
+.btn-yt:active { transform: scale(0.97); }
+.yt-helper {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted2); margin-top: 10px;
+}
+
+/* DISCORD NOTE */
+.goal-note {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted); margin-bottom: 18px;
+  font-weight: 300; letter-spacing: 0.3px;
+}
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--s1); border: 1px solid rgba(124,109,240,0.35);
+  color: var(--acc2); font-family: var(--mono); font-size: 12px;
+  padding: 11px 24px; border-radius: 99px;
+  transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s;
+  opacity: 0.13; z-index: 8000; pointer-events: none; white-space: nowrap;
+  backdrop-filter: blur(10px);
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+@keyframes fadeUp {
+  from { opacity: 0.13; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media(max-width: 560px) {
+  .goal-rings { padding: 16px 8px; }
+  .g-ring { padding: 0 10px; }
+  .yt-phases { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2,1fr); }
+  .key-hint strong { font-size: 14px; }
+}
+</style>
+</head>
+<body>
+
+<!-- BANNER -->
+<div id="banner">
+  <div id="banner-icon">🚀</div>
+  <div id="banner-content">
+    <strong id="banner-title">Milestone Unlocked</strong>
+    <span id="banner-sub">Time to act</span>
+  </div>
+  <button id="banner-close" onclick="closeBanner()">Dismiss</button>
+</div>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="eyebrow">ThunderAxe &nbsp;·&nbsp; Empire Progress</div>
+    <div class="main-title">BUILDING<span>EMPIRE.</span></div>
+    <div class="tagline">5 goals · everything tracked · nothing missed</div>
+  </div>
+
+  <!-- MASTER RING -->
+  <div class="master-ring-wrap">
+    <div class="ring-container" style="width:160px;height:160px;">
+      <svg width="160" height="160" viewBox="0 0 160 160">
+        <circle class="r-bg" cx="80" cy="80" r="70" stroke-width="8"/>
+        <circle class="r-fill" id="rMaster" cx="80" cy="80" r="70" stroke-width="8" stroke="url(#gM)"/>
+        <defs>
+          <linearGradient id="gM" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#5448c4"/>
+            <stop offset="100%" stop-color="#a99ff8"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="r-center">
+        <div class="r-pct" id="rMasterPct" style="font-size:40px;color:var(--acc2);">0%</div>
+        <div class="r-label">overall</div>
+      </div>
+    </div>
+    <div class="master-ring-title">🏆 Empire Progress</div>
+  </div>
+
+  <!-- GOAL RINGS -->
+  <div class="goal-rings">
+    <div class="g-ring">
+      <div class="ring-container" style="width:80px;height:80px;">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle class="r-bg" cx="40" cy="40" r="33" stroke-width="6"/>
+          <circle class="r-fill" id="rG1" cx="40" cy="40" r="33" stroke-width="6" stroke="var(--acc2)"/>
+        </svg>
+        <div class="r-center">
+          <div class="r-pct" id="rG1pct" style="font-size:14px;color:var(--acc2);">0%</div>
+        </div>
+      </div>
+      <div class="g-ring-label">🐦<br/>Influencer</div>
+    </div>
+    <div class="g-ring">
+      <div class="ring-container" style="width:80px;height:80px;">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle class="r-bg" cx="40" cy="40" r="33" stroke-width="6"/>
+          <circle class="r-fill" id="rG2" cx="40" cy="40" r="33" stroke-width="6" stroke="var(--amb)"/>
+        </svg>
+        <div class="r-center">
+          <div class="r-pct" id="rG2pct" style="font-size:14px;color:var(--amb);">0%</div>
+        </div>
+      </div>
+      <div class="g-ring-label">💼<br/>Jobs $</div>
+    </div>
+    <div class="g-ring">
+      <div class="ring-container" style="width:80px;height:80px;">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle class="r-bg" cx="40" cy="40" r="33" stroke-width="6"/>
+          <circle class="r-fill" id="rG3" cx="40" cy="40" r="33" stroke-width="6" stroke="var(--grn)"/>
+        </svg>
+        <div class="r-center">
+          <div class="r-pct" id="rG3pct" style="font-size:14px;color:var(--grn);">0%</div>
+        </div>
+      </div>
+      <div class="g-ring-label">📈<br/>X Growth</div>
+    </div>
+    <div class="g-ring">
+      <div class="ring-container" style="width:80px;height:80px;">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle class="r-bg" cx="40" cy="40" r="33" stroke-width="6"/>
+          <circle class="r-fill" id="rG4" cx="40" cy="40" r="33" stroke-width="6" stroke="var(--red)"/>
+        </svg>
+        <div class="r-center">
+          <div class="r-pct" id="rG4pct" style="font-size:14px;color:var(--red);">0%</div>
+        </div>
+      </div>
+      <div class="g-ring-label">▶️<br/>YouTube</div>
+    </div>
+    <div class="g-ring">
+      <div class="ring-container" style="width:80px;height:80px;">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle class="r-bg" cx="40" cy="40" r="33" stroke-width="6"/>
+          <circle class="r-fill" id="rG5" cx="40" cy="40" r="33" stroke-width="6" stroke="var(--cyn)"/>
+        </svg>
+        <div class="r-center">
+          <div class="r-pct" id="rG5pct" style="font-size:14px;color:var(--cyn);">0%</div>
+        </div>
+      </div>
+      <div class="g-ring-label">💬<br/>Discord</div>
+    </div>
+  </div>
+
+  <!-- ═══ GOAL 1 ═══ -->
+  <div class="section" style="animation-delay:0.1s">
+    <div class="sec-head">
+      <div class="sec-badge p">G-01</div>
+      <div class="sec-title">Web3 Influencer</div>
+      <div class="sec-pct" id="g1Label">0%</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-head">
+        <div class="metric-name">🐦 Total Tweets</div>
+        <div class="metric-val"><b class="p" id="tvVal">0</b> / 315,500 from baseline</div>
+      </div>
+      <div class="track"><div class="fill p" id="tvBar"></div></div>
+      <div class="inp-row">
+        <input type="number" id="tvInp" placeholder="Your current total tweet count…"/>
+        <button class="btn-upd" onclick="updTweets()">Update</button>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-head">
+        <div class="metric-name">🧵 Threads Written</div>
+        <div class="metric-val"><b class="p" id="thVal">0</b> / 500</div>
+      </div>
+      <div class="track"><div class="fill p" id="thBar"></div></div>
+      <div class="inp-row">
+        <input type="number" id="thInp" placeholder="Threads written so far…"/>
+        <button class="btn-upd" onclick="updMetric('threads',500,'thInp','thVal','thBar')">Update</button>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-head">
+        <div class="metric-name">🎙️ Spaces Hosted</div>
+        <div class="metric-val"><b class="p" id="shVal">0</b> / 500</div>
+      </div>
+      <div class="track"><div class="fill p" id="shBar"></div></div>
+      <div class="inp-row">
+        <input type="number" id="shInp" placeholder="Spaces hosted so far…"/>
+        <button class="btn-upd" onclick="updMetric('spacesHosted',500,'shInp','shVal','shBar')">Update</button>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-head">
+        <div class="metric-name">🎤 Spaces Joined & Spoke</div>
+        <div class="metric-val"><b class="p" id="ssVal">0</b> / 500</div>
+      </div>
+      <div class="track"><div class="fill p" id="ssBar"></div></div>
+      <div class="inp-row">
+        <input type="number" id="ssInp" placeholder="Spaces joined & spoke…"/>
+        <button class="btn-upd" onclick="updMetric('spacesSpoken',500,'ssInp','ssVal','ssBar')">Update</button>
+      </div>
+    </div>
+
+    <!-- MILESTONES -->
+    <div class="ms-wrap">
+      <div class="ms-title">Tweet Milestones</div>
+      <div class="ms-list">
+        <div class="ms-item" id="ms1">
+          <div class="ms-dot"></div>
+          <div class="ms-info">
+            <div class="ms-name">🖼️ Launch NFT Project</div>
+            <div class="ms-desc">Deploy your NFT project — you're ready</div>
+          </div>
+          <div class="ms-target">150,000 tweets</div>
+        </div>
+        <div class="ms-item" id="ms2">
+          <div class="ms-dot"></div>
+          <div class="ms-info">
+            <div class="ms-name">🪙 Launch Your Memecoin</div>
+            <div class="ms-desc">Drop your own memecoin project now</div>
+          </div>
+          <div class="ms-target">200,000 tweets</div>
+        </div>
+        <div class="ms-item" id="ms3">
+          <div class="ms-dot"></div>
+          <div class="ms-info">
+            <div class="ms-name">🚀 100 Coins Must Be Live</div>
+            <div class="ms-desc">All 100 coins launched before this point</div>
+          </div>
+          <div class="ms-target">before 250,000 tweets</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ═══ GOAL 2 ═══ -->
+  <div class="section" style="animation-delay:0.2s">
+    <div class="sec-head">
+      <div class="sec-badge a">G-02</div>
+      <div class="sec-title">$100K Web3 Jobs</div>
+      <div class="sec-pct" id="g2Label">0%</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-n a" id="stApps">0</div>
+        <div class="stat-l">Applications</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-n g" id="stSecured">0</div>
+        <div class="stat-l">Jobs Secured</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-n g" id="stEarned">$0</div>
+        <div class="stat-l">Total Earned</div>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-head">
+        <div class="metric-name">📨 Applications Sent</div>
+        <div class="metric-val"><b class="a" id="apVal">0</b> / 10,000</div>
+      </div>
+      <div class="track"><div class="fill a" id="apBar"></div></div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-head">
+        <div class="metric-name">💵 Money Earned</div>
+        <div class="metric-val">$<b class="g" id="enVal">0</b> / $100,000</div>
+      </div>
+      <div class="track"><div class="fill g" id="enBar"></div></div>
+    </div>
+
+    <div class="job-panel">
+      <div class="job-panel-lbl">Log Job Activity</div>
+      <div class="job-key-row">
+        <div class="key-hint"><strong>1</strong>Applied — no payment</div>
+        <div class="key-hint"><strong>2</strong>Secured & Paid — enter amount</div>
+      </div>
+      <div class="job-inp-row">
+        <input type="number" id="jobType" placeholder="Type 1 or 2…" min="1" max="2"/>
+        <input type="number" id="jobAmt" placeholder="$ amount (if type 2)…"/>
+        <button class="btn-log" onclick="logJob()">Log</button>
+      </div>
+      <div class="job-helper" id="jobHelper">Enter 1 to log an application · Enter 2 + amount to log a paid job</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ═══ GOAL 3 ═══ -->
+  <div class="section" style="animation-delay:0.25s">
+    <div class="sec-head">
+      <div class="sec-badge g">G-03</div>
+      <div class="sec-title">X Growth Metrics</div>
+      <div class="sec-pct" id="g3Label">0%</div>
+    </div>
+    <div id="xMetricsContainer"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ═══ GOAL 4 — YOUTUBE ═══ -->
+  <div class="section" style="animation-delay:0.3s">
+    <div class="sec-head">
+      <div class="sec-badge y">G-04</div>
+      <div class="sec-title">YouTube $100K</div>
+      <div class="sec-pct" id="g4Label">0%</div>
+    </div>
+
+    <div class="yt-phases">
+      <div class="phase-box" id="phase1box">
+        <div class="phase-label">Phase 1 — Grind</div>
+        <div class="phase-num red" id="ytP1Num">0</div>
+        <div class="phase-sub">/ 200 videos · unmonetized</div>
+        <div class="phase-bar">
+          <div class="track" style="margin-bottom:0">
+            <div class="fill y" id="ytP1Bar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="phase-box" id="phase2box">
+        <div class="phase-label">Phase 2 — Monetized</div>
+        <div class="phase-num grn" id="ytP2Num">0</div>
+        <div class="phase-sub">/ 600 videos · road to $100K</div>
+        <div class="phase-bar">
+          <div class="track" style="margin-bottom:0">
+            <div class="fill g" id="ytP2Bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="metric" style="margin-bottom:16px">
+      <div class="metric-head">
+        <div class="metric-name">▶️ Total Videos</div>
+        <div class="metric-val"><b class="y" id="ytTotalVal">0</b> / 800</div>
+      </div>
+      <div class="track"><div class="fill y" id="ytTotalBar"></div></div>
+    </div>
+
+    <div class="yt-inp-area">
+      <div class="yt-inp-lbl">Log a Video</div>
+      <div class="yt-row">
+        <input type="url" id="ytUrl" placeholder="Paste YouTube video link here…"/>
+        <button class="btn-yt" onclick="logVideo()">+1</button>
+      </div>
+      <div class="yt-helper" id="ytHelper">Paste the link and hit +1 to count it</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ═══ GOAL 5 — DISCORD ═══ -->
+  <div class="section" style="animation-delay:0.35s">
+    <div class="sec-head">
+      <div class="sec-badge d">G-05</div>
+      <div class="sec-title">Discord CM Friends</div>
+      <div class="sec-pct" id="g5Label">0%</div>
+    </div>
+    <p class="goal-note">Bonus goal · small contribution to overall score (~3%)</p>
+
+    <div class="metric">
+      <div class="metric-head">
+        <div class="metric-name">💬 CM Friends on Discord</div>
+        <div class="metric-val"><b class="d" id="dcVal">0</b> / 1,000</div>
+      </div>
+      <div class="track"><div class="fill d" id="dcBar"></div></div>
+      <div class="inp-row">
+        <input type="number" id="dcInp" placeholder="Current CM friends count…"/>
+        <button class="btn-upd" onclick="updMetric('discord',1000,'dcInp','dcVal','dcBar')">Update</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONSTANTS ───────────────────────────────────────────
+const TWEET_BASE = 84500;
+const TWEET_TARGET = 400000;
+const TWEET_RANGE = TWEET_TARGET - TWEET_BASE; // 315,500
+
+const CM_MASTER = 2 * Math.PI * 70;
+const CM_SMALL  = 2 * Math.PI * 33;
+
+const X_METRICS = [
+  {k:'xFol', l:'Followers',     e:'👥', t:100000},
+  {k:'xImp', l:'Impressions',   e:'👁️',  t:200000000},
+  {k:'xEng', l:'Engagements',   e:'⚡', t:15000000},
+  {k:'xPV',  l:'Profile Visits',e:'🔍', t:500000},
+  {k:'xRep', l:'Replies',       e:'💬', t:300000},
+  {k:'xLik', l:'Likes',         e:'❤️',  t:1500000},
+  {k:'xRps', l:'Reposts',       e:'🔁', t:100000},
+  {k:'xBmk', l:'Bookmarks',     e:'🔖', t:300000},
+  {k:'xShr', l:'Shares',        e:'📤', t:31000},
+  {k:'xRev', l:'Revenue ($)',   e:'💰', t:20000},
+];
+
+const MILESTONES = [
+  {id:'ms1', at:150000, icon:'🖼️', title:'LAUNCH YOUR NFT PROJECT', sub:'You hit 150K tweets — deploy that NFT now.'},
+  {id:'ms2', at:200000, icon:'🪙', title:'LAUNCH YOUR MEMECOIN',    sub:'200K tweets — drop your memecoin project.'},
+  {id:'ms3', at:250000, icon:'🚀', title:'100 COINS MUST BE LIVE',  sub:'Approaching 250K — all 100 coins must be launched.'},
+];
+
+// ─── DEFAULT DATA ─────────────────────────────────────────
+const DEF = {
+  tweets: 84500,
+  threads: 0, spacesHosted: 0, spacesSpoken: 0,
+  apps: 0, secured: 0, earned: 0,
+  discord: 0, ytVideos: 0,
+  triggeredMs: [],
+};
+X_METRICS.forEach(m => DEF[m.k] = 0);
+
+// ─── LOAD ─────────────────────────────────────────────────
+let D = JSON.parse(localStorage.getItem('ta_empire_v1') || 'null') || {...DEF};
+X_METRICS.forEach(m => { if (D[m.k] === undefined) D[m.k] = 0; });
+if (!D.triggeredMs) D.triggeredMs = [];
+if (D.ytVideos === undefined) D.ytVideos = 0;
+
+const save = () => localStorage.setItem('ta_empire_v1', JSON.stringify(D));
+
+// ─── HELPERS ──────────────────────────────────────────────
+function pct(v, t) { return Math.min((v / t) * 100, 100); }
+
+function fNum(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1) + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'K';
+  return n.toLocaleString();
+}
+function fMoney(n) {
+  if (n >= 1000) return '$' + (n/1000).toFixed(1) + 'K';
+  return '$' + n.toLocaleString();
+}
+
+function initRing(id, C) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.strokeDasharray = C;
+  el.style.strokeDashoffset = C;
+}
+function setRing(id, p, C) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.strokeDashoffset = C - (Math.min(p, 100) / 100) * C;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── BUILD X METRICS HTML ─────────────────────────────────
+function buildXMetrics() {
+  document.getElementById('xMetricsContainer').innerHTML = X_METRICS.map(m => `
+    <div class="metric">
+      <div class="metric-head">
+        <div class="metric-name">${m.e} ${m.l}</div>
+        <div class="metric-val"><b class="g" id="${m.k}Val">${fNum(D[m.k])}</b> / ${fNum(m.t)}</div>
+      </div>
+      <div class="track"><div class="fill g" id="${m.k}Bar"></div></div>
+      <div class="inp-row">
+        <input type="number" id="${m.k}Inp" placeholder="Current ${m.l.toLowerCase()}…"/>
+        <button class="btn-upd" onclick="updXMetric('${m.k}', ${m.t})">Update</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── UPDATE FUNCTIONS ─────────────────────────────────────
+function updTweets() {
+  const v = parseInt(document.getElementById('tvInp').value);
+  if (isNaN(v) || v < 0) { toast('Enter a valid tweet count'); return; }
+  D.tweets = v;
+  save(); ui(); checkMilestones();
+  document.getElementById('tvInp').value = '';
+  toast('Tweets updated → ' + v.toLocaleString());
+}
+
+function updMetric(key, target, inpId, valId, barId) {
+  const v = parseInt(document.getElementById(inpId).value);
+  if (isNaN(v) || v < 0) { toast('Enter a valid number'); return; }
+  D[key] = v;
+  save(); ui();
+  document.getElementById(inpId).value = '';
+  toast('Updated ✓');
+}
+
+function updXMetric(key, target) {
+  const v = parseFloat(document.getElementById(key + 'Inp').value);
+  if (isNaN(v) || v < 0) { toast('Enter a valid number'); return; }
+  D[key] = v;
+  save(); ui();
+  document.getElementById(key + 'Inp').value = '';
+  toast('Updated ✓');
+}
+
+function logJob() {
+  const type = parseInt(document.getElementById('jobType').value);
+  const amt  = parseFloat(document.getElementById('jobAmt').value) || 0;
+
+  if (type !== 1 && type !== 2) { toast('Enter 1 or 2'); return; }
+
+  if (type === 1) {
+    D.apps += 1;
+    toast('Application logged — total: ' + D.apps.toLocaleString());
+  } else {
+    D.secured += 1;
+    D.earned  += amt;
+    toast(amt > 0 ? '+' + fMoney(amt) + ' earned! Total: ' + fMoney(D.earned) : 'Job secured logged');
+  }
+
+  document.getElementById('jobType').value = '';
+  document.getElementById('jobAmt').value  = '';
+  save(); ui();
+}
+
+function logVideo() {
+  const url = document.getElementById('ytUrl').value.trim();
+  if (!url) { toast('Paste a YouTube link first'); return; }
+
+  D.ytVideos += 1;
+  save(); ui();
+  document.getElementById('ytUrl').value = '';
+
+  const total = D.ytVideos;
+  let msg = '';
+  if (total <= 200) {
+    msg = `Video ${total}/200 — Grind phase 💪`;
+  } else {
+    const p2 = total - 200;
+    msg = `Video ${total}/800 — Monetized phase ${p2}/600 🔥`;
+  }
+  toast(msg);
+}
+
+// ─── MILESTONES ───────────────────────────────────────────
+let bannerQueue = [], bannerActive = false;
+
+function checkMilestones() {
+  MILESTONES.forEach(m => {
+    const hit = D.tweets >= m.at;
+    const el = document.getElementById(m.id);
+    if (el) el.classList.toggle('done', hit);
+
+    if (hit && !D.triggeredMs.includes(m.id)) {
+      D.triggeredMs.push(m.id);
+      save();
+      bannerQueue.push(m);
+      if (!bannerActive) showNextBanner();
+    }
+  });
+}
+
+function showNextBanner() {
+  if (!bannerQueue.length) { bannerActive = false; return; }
+  bannerActive = true;
+  const m = bannerQueue.shift();
+  document.getElementById('banner-icon').textContent = m.icon;
+  document.getElementById('banner-title').textContent = m.title;
+  document.getElementById('banner-sub').textContent = m.sub;
+  document.getElementById('banner').classList.add('show');
+}
+
+function closeBanner() {
+  document.getElementById('banner').classList.remove('show');
+  setTimeout(showNextBanner, 500);
+}
+
+// ─── MAIN UI ──────────────────────────────────────────────
+function ui() {
+  // ── G1 ──
+  const tweetsFromBase = Math.max(0, D.tweets - TWEET_BASE);
+  const tvP  = pct(tweetsFromBase, TWEET_RANGE);
+  const thP  = pct(D.threads, 500);
+  const shP  = pct(D.spacesHosted, 500);
+  const ssP  = pct(D.spacesSpoken, 500);
+  const g1   = (tvP + thP + shP + ssP) / 4;
+
+  document.getElementById('tvVal').textContent = tweetsFromBase.toLocaleString();
+  document.getElementById('tvBar').style.width = tvP + '%';
+  document.getElementById('thVal').textContent = D.threads;
+  document.getElementById('thBar').style.width = thP + '%';
+  document.getElementById('shVal').textContent = D.spacesHosted;
+  document.getElementById('shBar').style.width = shP + '%';
+  document.getElementById('ssVal').textContent = D.spacesSpoken;
+  document.getElementById('ssBar').style.width = ssP + '%';
+  document.getElementById('g1Label').textContent = g1.toFixed(1) + '%';
+  setRing('rG1', g1, CM_SMALL);
+  document.getElementById('rG1pct').textContent = g1.toFixed(1) + '%';
+
+  MILESTONES.forEach(m => {
+    const el = document.getElementById(m.id);
+    if (el) el.classList.toggle('done', D.tweets >= m.at);
+  });
+
+  // ── G2 ──
+  const apP = pct(D.apps, 10000);
+  const enP = pct(D.earned, 100000);
+  const g2  = (apP + enP) / 2;
+
+  document.getElementById('stApps').textContent   = D.apps.toLocaleString();
+  document.getElementById('stSecured').textContent = D.secured.toLocaleString();
+  document.getElementById('stEarned').textContent  = fMoney(D.earned);
+  document.getElementById('apVal').textContent     = D.apps.toLocaleString();
+  document.getElementById('apBar').style.width     = apP + '%';
+  document.getElementById('enVal').textContent     = D.earned.toLocaleString();
+  document.getElementById('enBar').style.width     = enP + '%';
+  document.getElementById('g2Label').textContent   = g2.toFixed(1) + '%';
+  setRing('rG2', g2, CM_SMALL);
+  document.getElementById('rG2pct').textContent = g2.toFixed(1) + '%';
+
+  // ── G3 ──
+  let g3total = 0;
+  X_METRICS.forEach(m => {
+    const p = pct(D[m.k], m.t);
+    g3total += p;
+    const vEl = document.getElementById(m.k + 'Val');
+    const bEl = document.getElementById(m.k + 'Bar');
+    if (vEl) vEl.textContent = fNum(D[m.k]);
+    if (bEl) bEl.style.width = p + '%';
+  });
+  const g3 = g3total / X_METRICS.length;
+  document.getElementById('g3Label').textContent = g3.toFixed(1) + '%';
+  setRing('rG3', g3, CM_SMALL);
+  document.getElementById('rG3pct').textContent = g3.toFixed(1) + '%';
+
+  // ── G4 YouTube ──
+  const ytTotal = D.ytVideos;
+  const p1vids  = Math.min(ytTotal, 200);
+  const p2vids  = Math.max(0, ytTotal - 200);
+  const p1P     = pct(p1vids, 200);
+  const p2P     = pct(p2vids, 600);
+  const ytP     = pct(ytTotal, 800);
+
+  document.getElementById('ytP1Num').textContent  = p1vids;
+  document.getElementById('ytP2Num').textContent  = p2vids;
+  document.getElementById('ytP1Bar').style.width  = p1P + '%';
+  document.getElementById('ytP2Bar').style.width  = p2P + '%';
+  document.getElementById('ytTotalVal').textContent = ytTotal;
+  document.getElementById('ytTotalBar').style.width = ytP + '%';
+  document.getElementById('g4Label').textContent = ytP.toFixed(1) + '%';
+  setRing('rG4', ytP, CM_SMALL);
+  document.getElementById('rG4pct').textContent = ytP.toFixed(1) + '%';
+
+  // Phase box highlights
+  document.getElementById('phase1box').style.opacity = ytTotal >= 200 ? '0.5' : '1';
+  document.getElementById('phase2box').style.opacity = ytTotal < 200 ? '0.45' : '1';
+
+  // ── G5 Discord ──
+  const dcP = pct(D.discord, 1000);
+  document.getElementById('dcVal').textContent   = D.discord.toLocaleString();
+  document.getElementById('dcBar').style.width   = dcP + '%';
+  document.getElementById('g5Label').textContent = dcP.toFixed(1) + '%';
+  setRing('rG5', dcP, CM_SMALL);
+  document.getElementById('rG5pct').textContent = dcP.toFixed(1) + '%';
+
+  // ── MASTER ──
+  // G1=32%, G2=32%, G3=30%, G4=3%, G5=3%
+  const master = (g1*0.32) + (g2*0.32) + (g3*0.30) + (ytP*0.03) + (dcP*0.03);
+  document.getElementById('rMasterPct').textContent = master.toFixed(1) + '%';
+  setRing('rMaster', master, CM_MASTER);
+}
+
+// ─── ENTER KEY ────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const el = document.activeElement;
+    if (el?.tagName === 'INPUT') {
+      const row = el.closest('.inp-row') || el.closest('.job-inp-row') || el.closest('.yt-row');
+      if (row) { const btn = row.querySelector('button'); if (btn) btn.click(); }
+    }
+  }
+});
+
+// ─── INIT ─────────────────────────────────────────────────
+initRing('rMaster', CM_MASTER);
+initRing('rG1', CM_SMALL);
+initRing('rG2', CM_SMALL);
+initRing('rG3', CM_SMALL);
+initRing('rG4', CM_SMALL);
+initRing('rG5', CM_SMALL);
+
+buildXMetrics();
+ui();
+checkMilestones();
+</script>
+</body>
+</html>
